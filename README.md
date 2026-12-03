@@ -27,9 +27,14 @@ Open `game/index.html` (static, fully offline — three.js is vendored).
      off-line and a looser rear end (grip 0.94).
   3. **Frostpine Ring** — snowy pine forest at dawn; the line melts
      through the frost but the corners bite less (grip 0.82).
-- **Five AI rivals** in distinct silhouettes (muscle, buggy, pickup,
-  wedge, sedan) that brake for real corners, hold lines, sidestep you,
+- **Five AI rivals** — a classic muscle car and a futuristic hypercar
+  among them — that brake for real corners, hold lines, sidestep you,
   and are loosely rubber-banded so the field stays close.
+- **The cars are HD rear-view photographs** (a red supercar for you,
+  hypercar and muscle-car rears for the field, tinted so no two read
+  alike), billboarded to the chase camera over a thin dark sill and a
+  soft blob shadow — from behind, where you always see them, they are
+  all wing, tail lights and diffuser.
 - Start lights, lap banners, a checkered gantry finish, confetti,
   results tables and championship standings.
 
@@ -38,7 +43,7 @@ Open `game/index.html` (static, fully offline — three.js is vendored).
 - `main.ts` — the make.fun entrypoint: assembles `game/` and
   `screenshots/` into the output and writes `dossier.json`.
 - `game/src/` — one job per file: `config` (stages & tuning), `track`
-  (spline, ribbon, kerbs, props), `cars` (six procedural car bodies),
+  (spline, ribbon, kerbs, props), `cars` (the HD photo cars),
   `physics`, `player`, `rivals`, `race`, `emberline` (the hook),
   `effects`, `sky`, `hud`, `audio`, `input`, `random`, `shots`.
 - Textures and sky HDRIs are CC0 (Poly Haven), converted locally.

@@ -1,8 +1,8 @@
 // player.js — the player's car: keyboard control of the shared car body,
 // the ember-line economy (drift to lay the line, ride it to charge, burn
 // the charge as boost), progress/lap bookkeeping along the spline, and
-// syncing the 3D model — body roll in drifts, squat under power, glowing
-// brake lights, spinning steered wheels.
+// syncing the HD photo car — body roll in drifts, squat under power, and
+// a brightness flare on the rear photo under braking.
 
 import { ROAD_HALF, SAMPLES, TUNING } from "./config.js";
 import { CarBody } from "./physics.js";

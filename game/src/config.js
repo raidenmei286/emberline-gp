@@ -90,16 +90,18 @@ export const STAGES = [
   },
 ];
 
-// Rival roster: name, body style, paint, skill (top-speed factor), aggression.
-// Styles are distinct silhouettes: muscle, buggy, pickup, wedge, sedan.
+// Rival roster: name, HD rear photo, photo tint, minimap paint, skill
+// (top-speed factor), aggression. DART and VEX run their photos untinted;
+// the other three share a photo with the player or each other under a
+// distinct tint so the field never reads as clones.
 export const RIVALS = [
-  { name: "VEX", style: "muscle", color: 0xb02030, skill: 0.965, nerve: 0.7 },
-  { name: "MOTH", style: "buggy", color: 0xe8c81e, skill: 0.945, nerve: 0.9 },
-  { name: "HAULER", style: "pickup", color: 0x1e7a72, skill: 0.93, nerve: 0.5 },
-  { name: "DART", style: "wedge", color: 0x6a3ec9, skill: 0.975, nerve: 0.8 },
-  { name: "SABLE", style: "sedan", color: 0x9fb4a4, skill: 0.955, nerve: 0.6 },
+  { name: "VEX", photo: "muscle", tint: 0xffffff, color: 0xb02030, skill: 0.965, nerve: 0.7 },
+  { name: "MOTH", photo: "supercar", tint: 0xffc46b, color: 0xe8c81e, skill: 0.945, nerve: 0.9 },
+  { name: "HAULER", photo: "muscle", tint: 0x8fd0c8, color: 0x1e7a72, skill: 0.93, nerve: 0.5 },
+  { name: "DART", photo: "dart", tint: 0xffffff, color: 0x6a3ec9, skill: 0.975, nerve: 0.8 },
+  { name: "SABLE", photo: "dart", tint: 0xc0a8ff, color: 0x9fb4a4, skill: 0.955, nerve: 0.6 },
 ];
 
-export const PLAYER_STYLE = "gt";
-export const PLAYER_COLOR = 0xff6a14; // ember orange — the line is yours
+export const PLAYER_PHOTO = "supercar";
+export const PLAYER_TINT = 0xffffff; // the red supercar, exactly as shot
 export const POINTS_TABLE = [10, 8, 6, 5, 4, 3];

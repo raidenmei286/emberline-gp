@@ -4,12 +4,12 @@
 // everything. The race itself lives in race.js; this file owns the
 // flow around it.
 
-import { STAGES, RIVALS, PLAYER_STYLE, PLAYER_COLOR, POINTS_TABLE, TUNING } from "./config.js";
+import { STAGES, RIVALS, PLAYER_PHOTO, PLAYER_TINT, POINTS_TABLE, TUNING } from "./config.js";
 import { initInput, keys, onEdge } from "./input.js";
 import * as sfx from "./audio.js";
 import { buildSky, followSun } from "./sky.js";
 import { buildTrack, sampleAt } from "./track.js";
-import { buildCar } from "./cars.js";
+import { buildCar, CAR_PHOTOS } from "./cars.js";
 import { EmberLine } from "./emberline.js";
 import { Effects } from "./effects.js";
 import { Player } from "./player.js";
@@ -48,6 +48,16 @@ const loadManager = new THREE.LoadingManager();
 const texLoader = new THREE.TextureLoader(loadManager);
 const hud = new Hud();
 
+// the HD car photos, loaded through the same manager as every other
+// texture so the screenshot gate waits for them like anything else
+const carTex = {};
+for (const [key, photo] of Object.entries(CAR_PHOTOS)) {
+  const t = texLoader.load(photo.src);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 8;
+  carTex[key] = t;
+}
+
 const game = {
   screen: SHOT ? "shot" : "title",
   stageIdx: 0,
@@ -63,11 +73,18 @@ const game = {
 window.__game = game;
 game.showResults = (...args) => showResults(...args);
 
-function carVisual(style, color) {
-  const built = buildCar(style, color);
+function carVisual(photoKey, tint) {
+  const built = buildCar(carTex[photoKey], tint, CAR_PHOTOS[photoKey].aspect);
   const outer = new THREE.Group();
   outer.add(built.group);
-  return { ...built, outer };
+  const vis = { ...built, outer };
+  // yaw the photo plane toward the camera around the car's own heading,
+  // so the rear view the player reads is always the photo's rear view
+  vis.faceCamera = (camPos) => {
+    const want = Math.atan2(camPos.x - outer.position.x, camPos.z - outer.position.z);
+    built.billboard.rotation.y = want - outer.rotation.y;
+  };
+  return vis;
 }
 
 function disposeScene(scene) {
@@ -93,12 +110,12 @@ function loadStage(idx) {
   const fx = new Effects(scene);
   const emberLine = new EmberLine(scene);
 
-  const playerVisual = carVisual(PLAYER_STYLE, PLAYER_COLOR);
+  const playerVisual = carVisual(PLAYER_PHOTO, PLAYER_TINT);
   scene.add(playerVisual.outer);
   const player = new Player(track, stage, emberLine, fx, playerVisual);
 
   const rivals = RIVALS.map((def, i) => {
-    const vis = carVisual(def.style, def.color);
+    const vis = carVisual(def.photo, def.tint);
     scene.add(vis.outer);
     return new Rival(def, track, vis, 1234 + i * 777 + idx * 131);
   });
@@ -298,6 +315,11 @@ function frame() {
     followSun(game.skyRig, game.player.body.pos);
   }
   updateCamera(dt);
+  // every car's photo rear faces the camera before the frame is drawn
+  if (game.player) {
+    game.player.visual.faceCamera(camera.position);
+    for (const r of game.rivals) r.visual.faceCamera(camera.position);
+  }
   renderer.render(game.scene, camera);
 }
 frame();
