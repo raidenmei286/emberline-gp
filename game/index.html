@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>EMBERLINE GP — drift to burn your line</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0b0e14; height: 100%; overflow: hidden; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: #f5f1e8; }
+  #stage3d { position: fixed; inset: 0; }
+  canvas.webgl { display: block; width: 100%; height: 100%; }
+
+  .panel { background: rgba(10, 12, 18, 0.62); border: 1px solid rgba(255, 170, 60, 0.35);
+           border-radius: 10px; padding: 8px 14px; backdrop-filter: blur(2px); }
+  .hidden { display: none !important; }
+
+  /* race HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hudPos { position: absolute; top: 18px; left: 18px; min-width: 128px; }
+  #hudPos .pos { font-size: 44px; font-weight: 800; line-height: 0.95; color: #ffb03a;
+                 font-variant-numeric: tabular-nums; }
+  #hudPos .pos small { font-size: 22px; color: #f5f1e8; }
+  #hudPos .lap { font-size: 19px; font-weight: 700; letter-spacing: 1px; margin-top: 2px; }
+  #hudPos .stageName { font-size: 12px; letter-spacing: 2px; color: #ffd9a0; text-transform: uppercase; }
+  #hudTime { position: absolute; top: 18px; right: 18px; text-align: right; min-width: 168px; }
+  #hudTime .t { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #hudTime .b { font-size: 14px; color: #ffd9a0; font-variant-numeric: tabular-nums; }
+  #hudSpeed { position: absolute; right: 18px; bottom: 18px; text-align: right; min-width: 190px; }
+  #speedNum { font-size: 64px; font-weight: 800; line-height: 0.9; color: #fff;
+              font-variant-numeric: tabular-nums; text-shadow: 0 2px 14px rgba(255, 120, 20, 0.45); }
+  #hudSpeed .unit { font-size: 15px; letter-spacing: 3px; color: #ffd9a0; }
+  #lineWrap { margin-top: 8px; }
+  #lineWrap .lbl { font-size: 11px; letter-spacing: 2px; color: #ffb03a; text-align: right; }
+  #lineBarOuter { height: 10px; background: rgba(255,255,255,0.14); border-radius: 5px; overflow: hidden; }
+  #lineBar { height: 100%; width: 0%; background: linear-gradient(90deg, #ff7a1a, #ffc93a);
+             border-radius: 5px; transition: width 0.08s linear; }
+  #onLine { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffc93a; height: 16px;
+            text-align: right; text-shadow: 0 0 10px rgba(255, 140, 20, 0.9); }
+  #hudMap { position: absolute; left: 18px; bottom: 18px; padding: 6px; }
+  #banner { position: absolute; top: 84px; left: 0; right: 0; text-align: center;
+            font-size: 34px; font-weight: 800; letter-spacing: 4px; color: #fff;
+            text-shadow: 0 2px 18px rgba(0,0,0,0.65); }
+  #banner small { display: block; font-size: 15px; letter-spacing: 3px; color: #ffc93a; }
+  #countdown { position: absolute; top: 34%; left: 0; right: 0; text-align: center; }
+  #countNum { font-size: 120px; font-weight: 900; color: #ffb03a; text-shadow: 0 4px 30px rgba(0,0,0,0.7); }
+  #lights { margin-top: 4px; }
+  #lights span { display: inline-block; width: 26px; height: 26px; border-radius: 50%;
+                 background: #2a2e38; margin: 0 5px; border: 2px solid rgba(255,255,255,0.25); }
+  #lights span.on { background: #ff3b30; box-shadow: 0 0 18px #ff3b30; }
+  #lights span.go { background: #2ee66b; box-shadow: 0 0 18px #2ee66b; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; opacity: 0;
+              background: radial-gradient(ellipse at center, transparent 52%, rgba(5, 5, 10, 0.55) 100%); }
+
+  /* title + results screens */
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(180deg, rgba(8, 8, 14, 0.25), rgba(8, 8, 14, 0.78)); }
+  .card { background: rgba(10, 12, 18, 0.88); border: 1px solid rgba(255, 170, 60, 0.45);
+          border-radius: 16px; padding: 26px 34px; max-width: 760px; text-align: center;
+          box-shadow: 0 18px 60px rgba(0,0,0,0.55); }
+  .logo { font-size: 58px; font-weight: 900; letter-spacing: 3px; line-height: 1; }
+  .logo .ember { color: #ff8a2a; text-shadow: 0 0 26px rgba(255, 120, 20, 0.65); }
+  .tag { margin-top: 6px; font-size: 16px; color: #ffd9a0; letter-spacing: 1px; }
+  .howto { margin: 14px auto 4px; font-size: 14px; line-height: 1.55; color: #e8e2d4; max-width: 620px; }
+  .howto b { color: #ffc93a; }
+  .stageRow { display: flex; gap: 12px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .stageBtn { pointer-events: auto; cursor: pointer; border: 1px solid rgba(255,255,255,0.25);
+              background: rgba(255,255,255,0.06); color: #f5f1e8; border-radius: 12px;
+              padding: 12px 16px; width: 196px; text-align: left; font-family: inherit; }
+  .stageBtn:hover { border-color: #ffb03a; background: rgba(255, 150, 40, 0.12); }
+  .stageBtn .n { font-size: 18px; font-weight: 800; }
+  .stageBtn .d { font-size: 12px; color: #cfc8b8; margin-top: 3px; line-height: 1.4; }
+  .bigBtn { pointer-events: auto; cursor: pointer; margin-top: 16px; border: none; border-radius: 12px;
+            background: linear-gradient(90deg, #ff7a1a, #ffb03a); color: #191007; font-family: inherit;
+            font-size: 19px; font-weight: 900; letter-spacing: 1px; padding: 13px 30px; }
+  .bigBtn:hover { filter: brightness(1.08); }
+  table.results { margin: 14px auto 4px; border-collapse: collapse; font-size: 16px; min-width: 520px; }
+  table.results td, table.results th { padding: 5px 14px; text-align: left; font-variant-numeric: tabular-nums; }
+  table.results tr.me td { color: #ffc93a; font-weight: 800; }
+  table.results th { color: #ffd9a0; font-size: 12px; letter-spacing: 2px; }
+  .finTitle { font-size: 40px; font-weight: 900; letter-spacing: 2px; }
+  .finSub { color: #ffd9a0; font-size: 15px; margin-top: 2px; }
+  #err { position: fixed; left: 10px; bottom: 10px; color: #ff8080; font-size: 12px; max-width: 60vw;
+         white-space: pre-wrap; z-index: 99; }
+</style>
+</head>
+<body>
+<div id="stage3d"></div>
+<div id="vignette"></div>
+
+<div id="hud" class="hidden">
+  <div id="hudPos" class="panel">
+    <div class="stageName" id="hudStage">EMBER COAST</div>
+    <div class="pos"><span id="posNum">6</span><small>/6</small></div>
+    <div class="lap">LAP <span id="lapNum">1</span>/3</div>
+  </div>
+  <div id="hudTime" class="panel">
+    <div class="t" id="raceTime">0:00.000</div>
+    <div class="b">BEST <span id="bestLap">—</span></div>
+  </div>
+  <div id="hudMap" class="panel"><canvas id="minimap" width="216" height="150"></canvas></div>
+  <div id="hudSpeed" class="panel">
+    <div id="onLine"></div>
+    <div><span id="speedNum">0</span> <span class="unit">KM/H</span></div>
+    <div id="lineWrap">
+      <div class="lbl">EMBER LINE CHARGE</div>
+      <div id="lineBarOuter"><div id="lineBar"></div></div>
+    </div>
+  </div>
+  <div id="banner" class="hidden"></div>
+  <div id="countdown" class="hidden">
+    <div id="countNum">3</div>
+    <div id="lights"><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<div id="titleScreen" class="screen">
+  <div class="card">
+    <div class="logo">EMBER<span class="ember">LINE</span> GP</div>
+    <div class="tag">Drift to burn your line. Then ride it.</div>
+    <div class="howto">
+      Hold a drift and your tyres <b>scorch a glowing ember line</b> into the asphalt — it stays
+      for the whole race. Drive back over your line to charge it, then burn the charge for
+      <b>boost and grip</b> exactly where you laid it. Three stages, six cars, three laps.
+      <br><b>WASD / arrows</b> drive &nbsp;·&nbsp; <b>SPACE</b> drift &nbsp;·&nbsp; <b>S / ↓</b> brake &nbsp;·&nbsp; <b>R</b> restart &nbsp;·&nbsp; <b>M</b> mute
+    </div>
+    <div class="stageRow" id="stageRow"></div>
+    <button class="bigBtn" id="champBtn">▶ CHAMPIONSHIP — ALL 3 STAGES</button>
+  </div>
+</div>
+
+<div id="resultScreen" class="screen hidden">
+  <div class="card">
+    <div class="finTitle" id="finTitle">FINISH</div>
+    <div class="finSub" id="finSub"></div>
+    <table class="results" id="finTable"></table>
+    <button class="bigBtn" id="nextBtn">CONTINUE ⏎</button>
+  </div>
+</div>
+
+<div id="err"></div>
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
